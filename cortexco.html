@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Cortexco | Neuroscience & Soul Work</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/Flip.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/studio-freight/lenis@1.0.19/bundled/lenis.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;400;600;800&family=Playfair+Display:ital,wght@0,500;0,700;1,500;1,700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #070707;
+            --accent: #ffffff;
+            --sub: #e5e5e5;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--accent);
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            cursor: none; 
+        }
+
+        a, button, .magnetic, .item { cursor: none; }
+        .playfair, .serif { font-family: 'Playfair Display', serif; }
+
+        /* Custom Cursor */
+        #cursor-dot {
+            width: 8px; height: 8px;
+            background: white; border-radius: 50%;
+            position: fixed; top: 0; left: 0;
+            pointer-events: none; z-index: 100000;
+            mix-blend-mode: difference;
+            will-change: transform;
+        }
+
+        #cursor-outline {
+            width: 40px; height: 40px;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            border-radius: 50%;
+            position: fixed; top: 0; left: 0;
+            pointer-events: none; z-index: 99999;
+            mix-blend-mode: difference;
+            transition: width 0.3s, height 0.3s, background-color 0.3s;
+            will-change: transform;
+        }
+
+        #cursor-outline.hovering {
+            width: 65px; height: 65px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-color: transparent;
+        }
+
+        /* Layout */
+        .page-wrapper { position: relative; width: 100%; z-index: 10; }
+        .page-container { width: 100%; background: transparent; }
+
+        /* General Horizontal Scroll Section (Used in Home) */
+        .Horizontal {
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            background: transparent;
+        }
+        .Horizontal__content {
+            display: flex;
+            align-items: center;
+            width: max-content;
+            padding-left: 100vw;
+            gap: 15vw;
+        }
+        .heading-xl {
+            font-size: clamp(3rem, 7vw, 8rem); 
+            font-weight: 700;
+            line-height: 1;
+            letter-spacing: -0.02em;
+            white-space: nowrap;
+        }
+        .insight-card {
+            min-width: 450px;
+            padding: 4rem;
+            border: 1px solid rgba(255,255,255,0.08);
+            background: linear-gradient(145deg, #0a0a0a, #111);
+            border-radius: 1.5rem;
+        }
+
+        /* TEAM SPECIFIC STYLES (NEW) */
+        .team-viewport {
+            position: fixed; top: 0; left: 0;
+            width: 100%; height: 100%;
+            overflow: hidden; display: flex;
+            align-items: center; z-index: 1;
+        }
+        .team-scroll-container {
+            display: flex; padding: 0 15vw;
+            gap: 12vw; height: 100vh;
+            align-items: center; will-change: transform;
+        }
+        .item {
+            position: relative; flex-shrink: 0;
+            width: 350px; height: 500px;
+            transition: transform 0.4s ease;
+        }
+        .item:hover { transform: translateY(-20px); }
+        .item-image-wrapper {
+            width: 100%; height: 100%;
+            overflow: hidden; border-radius: 12px;
+            background: #1a1a1a;
+        }
+        .item-image {
+            width: 100%; height: 100%;
+            object-fit: cover; filter: grayscale(1) brightness(0.8);
+            transition: filter 0.4s ease;
+        }
+        .item:hover .item-image { filter: grayscale(0) brightness(1); }
+        .item-info-caption {
+            position: absolute; bottom: -70px;
+            left: 0; width: 100%;
+        }
+        .item-title { font-size: 2rem; white-space: nowrap; line-height: 1.2; }
+        .item-role-label {
+            font-size: 0.65rem; text-transform: uppercase;
+            letter-spacing: 0.2em; color: #888;
+            margin-top: 4px; font-weight: 600;
+        }
+
+        /* Detail View Styles */
+        .detail-view {
+            position: fixed; inset: 0;
+            z-index: 2000; display: none;
+            justify-content: center; align-items: center;
+            background: #0a0a0a;
+        }
+        .detail-view.active { display: flex; }
+        .overlap-text {
+            position: absolute; font-size: 11vw;
+            font-weight: 800; text-transform: uppercase;
+            letter-spacing: -0.04em; z-index: 10;
+            pointer-events: none; line-height: 0.8;
+            opacity: 0; color: #fff; text-align: center; width: 100%;
+        }
+        .top-overlap { top: 18%; transform: translateY(40px); }
+        .bottom-overlap { bottom: 18%; transform: translateY(-40px); }
+        .detail-img-container {
+            width: 40vh; height: 55vh;
+            position: relative; z-index: 5;
+            border-radius: 4px; overflow: hidden;
+            box-shadow: 0 40px 80px rgba(0,0,0,0.8);
+        }
+        .side-info {
+            position: absolute; width: 340px;
+            opacity: 0; z-index: 15;
+            background: rgba(10, 10, 10, 0.8);
+            padding: 20px; border-radius: 8px;
+            backdrop-filter: blur(10px);
+        }
+        .info-left { left: 5%; top: 55%; text-align: right; }
+        .info-right { right: 5%; top: 35%; text-align: left; }
+        .info-label {
+            font-size: 0.7rem; letter-spacing: 0.4em;
+            text-transform: uppercase; margin-bottom: 0.75rem;
+            color: #ffffff; font-weight: 800;
+        }
+        .info-desc { font-size: 1.05rem; line-height: 1.6; font-weight: 400; color: var(--sub); }
+        .info-desc b {
+            font-weight: 800; color: #fff; display: block;
+            margin-bottom: 8px; font-size: 1.2rem; line-height: 1.3;
+        }
+        .close-btn {
+            position: fixed; top: 40px; right: 40px;
+            font-size: 0.7rem; letter-spacing: 0.3em;
+            text-transform: uppercase; z-index: 2100;
+            background: rgba(255,255,255,0.1);
+            border-radius: 50px; padding: 8px 20px;
+            transition: background 0.3s ease;
+        }
+        .proxy-scroll { height: 5000px; }
+
+        /* Transitions */
+        .transition-overlay {
+            position: fixed; inset: 0;
+            z-index: 9000; pointer-events: none;
+            transform: translateY(100%);
+            background: #000;
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        /* Noise & Marquee */
+        .noise-bg {
+            position: fixed; inset: 0; z-index: 9999;
+            opacity: 0.04; pointer-events: none;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+        .marquee-wrapper {
+            width: 100%; overflow: hidden; padding: 2.5rem 0;
+            border-top: 1px solid rgba(255,255,255,0.05);
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .marquee-content { display: flex; white-space: nowrap; }
+        .marquee-item {
+            font-size: 2.5rem; font-style: italic;
+            color: rgba(255,255,255,0.2); padding: 0 4rem;
+            letter-spacing: 0.1em; font-family: 'Playfair Display', serif;
+        }
+
+        .nav-dot {
+            width: 4px; height: 4px;
+            border-radius: 50%; background: white;
+            opacity: 0.2; transition: all 0.4s;
+        }
+        .active .nav-dot { opacity: 1; transform: scale(2.5); box-shadow: 0 0 10px white; }
+        ::-webkit-scrollbar { display: none; }
+
+        #bg-canvas {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            z-index: 0; pointer-events: none;
+        }
+
+        /* Mobile Optimization Rules */
+        @media (hover: none) and (pointer: coarse) {
+            #cursor-dot, #cursor-outline { display: none !important; }
+            body, a, button, .magnetic, .item, .hover-trigger { cursor: auto !important; }
+        }
+
+        @media (max-width: 768px) {
+            .insight-card { min-width: 85vw; padding: 2rem; }
+            .heading-xl { font-size: clamp(2rem, 8vw, 4rem); }
+            .marquee-item { font-size: 1.5rem; padding: 0 2rem; }
+            
+            /* Team Page Mobile Native Horizontal Swipe */
+            .team-viewport { 
+                position: relative !important; 
+                height: 100dvh; 
+                overflow-x: auto; 
+                overflow-y: hidden;
+                -webkit-overflow-scrolling: touch;
+                scroll-snap-type: x mandatory;
+                scrollbar-width: none; /* Hide scrollbar Firefox */
+            }
+            .team-viewport::-webkit-scrollbar { display: none; } /* Hide scrollbar Chrome/Safari */
+            .team-scroll-container { 
+                padding: 0 10vw; 
+                gap: 8vw; 
+                width: max-content;
+                transform: none !important; /* Force override GSAP */
+            }
+            .proxy-scroll { display: none !important; } /* Remove vertical scroll space on mobile */
+            .item { 
+                width: 75vw; height: 50vh; max-height: 450px; 
+                scroll-snap-align: center; 
+            }
+            .team-scroll-container > div:first-child, 
+            .team-scroll-container > div:last-child { 
+                scroll-snap-align: center; 
+            }
+            
+            .detail-img-container { width: 65vw; height: 45vh; }
+            .close-btn { top: 15px; right: 15px; font-size: 0.6rem; padding: 8px 16px; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.2); }
+            .overlap-text { font-size: 18vw; }
+            .top-overlap { top: 10%; transform: translateY(0); }
+            .bottom-overlap { bottom: 10%; transform: translateY(0); }
+            .info-desc { font-size: 0.95rem; }
+            .Horizontal__content { gap: 10vw; padding-left: 100vw; }
+        }
+
+        @media (max-width: 1024px) {
+            .side-info { width: 85%; left: 7.5% !important; right: auto !important; text-align: center !important; }
+            .info-left { bottom: 5%; top: auto; }
+            .info-right { top: 5%; }
+            .overlap-text { font-size: 15vw; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="noise-bg"></div>
+    <canvas id="bg-canvas"></canvas>
+    <div id="cursor-dot"></div>
+    <div id="cursor-outline"></div>
+
+    <nav class="fixed top-0 left-0 w-full z-[100] px-4 md:px-16 py-4 md:py-10 flex flex-col md:flex-row justify-between items-center mix-blend-difference gap-4 md:gap-0">
+        <div class="magnetic text-xl md:text-2xl font-bold playfair text-white" onclick="handleNavClick(event, 'home')" style="padding: 10px;">The Cortexco.</div>
+        <div class="flex flex-wrap justify-center gap-x-4 gap-y-2 md:space-x-8 text-[8px] md:text-[10px] uppercase tracking-[0.2em] md:tracking-[0.3em] font-medium text-white">
+            <div class="magnetic" style="padding: 5px;"><a href="javascript:void(0)" data-target="home" onclick="handleNavClick(event, 'home')" class="nav-link group flex items-center gap-2 md:gap-3 active"><span class="nav-dot"></span> <span>Home</span></a></div>
+            <div class="magnetic" style="padding: 5px;"><a href="javascript:void(0)" data-target="soul" onclick="handleNavClick(event, 'soul')" class="nav-link group flex items-center gap-2 md:gap-3"><span class="nav-dot"></span> <span>Soul Work</span></a></div>
+            <div class="magnetic" style="padding: 5px;"><a href="javascript:void(0)" data-target="vision" onclick="handleNavClick(event, 'vision')" class="nav-link group flex items-center gap-2 md:gap-3"><span class="nav-dot"></span> <span>Pillars</span></a></div>
+            <div class="magnetic" style="padding: 5px;"><a href="javascript:void(0)" data-target="core" onclick="handleNavClick(event, 'core')" class="nav-link group flex items-center gap-2 md:gap-3"><span class="nav-dot"></span> <span>Team</span></a></div>
+        </div>
+    </nav>
+
+    <div class="page-wrapper" id="app"></div>
+
+    <div class="transition-overlay" id="overlay">
+        <div class="text-4xl playfair italic">The Cortexco</div>
+    </div>
+
+    <!-- DETAIL VIEW FOR TEAM (SHARED) -->
+    <div class="detail-view" id="detail-view">
+        <div class="close-btn magnetic" id="close-detail">Close ✕</div>
+        <div class="relative w-full h-full flex justify-center align-center items-center">
+            <div class="overlap-text top-overlap" id="text-top">ROLE</div>
+            <div class="side-info info-left" id="info-left">
+                <div class="info-label" id="label-left">Responsibility</div>
+                <div class="info-desc" id="desc-left"></div>
+            </div>
+            <div class="detail-img-container" id="flip-target"></div>
+            <div class="side-info info-right" id="info-right">
+                <div class="info-label" id="label-right">About</div>
+                <div class="info-desc" id="desc-right"></div>
+            </div>
+            <div class="overlap-text bottom-overlap" id="text-bottom">SPECIALTY</div>
+        </div>
+    </div>
+
+    <!-- Home View -->
+    <template id="template-home">
+        <div class="page-container">
+            <section class="pt-32 md:pt-48 px-6 md:px-16 pb-20 md:pb-32">
+                <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 md:gap-20 items-center">
+                    <div class="lg:col-span-6">
+                        <div class="mb-6 text-[10px] uppercase tracking-[0.5em] text-zinc-500" data-animate="fade">Founded by Helsa</div>
+                        <h1 class="text-5xl md:text-7xl lg:text-[8vw] font-bold leading-[0.85] mb-8 md:mb-12 hover-trigger">
+                            <span class="block overflow-hidden"><span class="block playfair" data-animate="reveal">CLARITY</span></span>
+                            <span class="block overflow-hidden"><span class="block font-light italic" data-animate="reveal">FOR THE MIND.</span></span>
+                        </h1>
+                        <p class="text-zinc-400 text-base md:text-lg font-light leading-relaxed mb-10 md:mb-12 max-w-md" data-animate="fade">
+                            We don't just study the brain; we try to understand the soul. Bridging the gap between scientific precision and the human experience.
+                        </p>
+                        <div class="flex flex-col sm:flex-row gap-4 sm:gap-6" data-animate="fade">
+                            <button type="button" class="magnetic px-8 py-4 bg-white text-black text-[10px] uppercase tracking-widest font-bold rounded-full hover-trigger w-full sm:w-auto" onclick="loadPage('soul')">Our Story</button>
+                            <button type="button" class="magnetic px-8 py-4 border border-white/20 text-[10px] uppercase tracking-widest rounded-full hover-trigger w-full sm:w-auto" onclick="loadPage('vision')">The Pillars</button>
+                        </div>
+                    </div>
+                    <div class="lg:col-span-6 mt-10 lg:mt-0" data-animate="zoom">
+                        <div class="relative group">
+                            <img src="https://i.pinimg.com/736x/ae/c8/1c/aec81c987081b1b3c4650edfcde4b7b4.jpg" class="w-full filter grayscale invert contrast-[1.2] mix-blend-screen rounded-3xl" alt="Brain Core" onerror="this.src='https://placehold.co/600x400/000000/FFFFFF?text=Brain+Neural+Network'">
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="py-20 md:py-32 px-6 md:px-8 border-t border-white/5">
+                <div class="max-w-4xl mx-auto text-center" data-animate="slide-up">
+                    <span class="text-[10px] md:text-xs uppercase tracking-[0.4em] text-zinc-600 mb-6 md:mb-8 block">Why we exist</span>
+                    <h2 class="text-3xl md:text-4xl lg:text-6xl playfair mb-8 md:mb-10 leading-tight">Every brain deserves understanding. Every soul deserves love.</h2>
+                    <p class="text-zinc-500 text-lg md:text-xl font-light leading-relaxed">Neuroscience is often kept in labs. We're bringing it to your screen, your conversations, and your daily life to help you understand why you feel the way you do.</p>
+                </div>
+            </section>
+
+            <div class="marquee-wrapper">
+                <div class="marquee-content">
+                    <div class="marquee-item">KNOWLEDGE IS CLARITY | SOUL WORK | NEUROSCIENCE</div>
+                    <div class="marquee-item">KNOWLEDGE IS CLARITY | SOUL WORK | NEUROSCIENCE</div>
+                </div>
+            </div>
+
+            <section class="Horizontal">
+                <div class="Horizontal__content hover-trigger">
+                    <h3 class="heading-xl playfair italic">Demystifying the intricate structures of human emotion.</h3>
+                    <div class="insight-card">
+                        <span class="text-xs text-zinc-600 mb-6 block font-bold">01 / Insight</span>
+                        <h4 class="text-3xl playfair mb-6 italic">Teenage Turbulence</h4>
+                        <p class="text-zinc-400 text-lg leading-relaxed font-light">The adolescent brain undergoes a massive structural renovation. We map this change to help teens understand their own growth.</p>
+                    </div>
+                    <h3 class="heading-xl">Breaking stigmas. One neuron at a time.</h3>
+                    <div class="insight-card">
+                        <span class="text-xs text-zinc-600 mb-6 block font-bold">02 / Insight</span>
+                        <h4 class="text-3xl playfair mb-6 italic">Myth Busting</h4>
+                        <p class="text-zinc-400 text-lg leading-relaxed font-light">Do we really use 10% of our brain? No. Every Monday we take apart the viral myths that complicate mental health.</p>
+                    </div>
+                    <h3 class="heading-xl playfair italic">From trauma to triumph. Understand the 'Why'.</h3>
+                </div>
+            </section>
+
+            <section class="py-20 md:py-32 px-6 md:px-8 border-t border-white/5">
+                <div class="max-w-7xl mx-auto">
+                    <div class="text-center mb-12 md:mb-20" data-animate="slide-up">
+                        <span class="text-[10px] md:text-xs uppercase tracking-[0.4em] text-zinc-600 mb-4 md:mb-6 block">Our Content</span>
+                        <h2 class="text-4xl md:text-6xl playfair mb-6 leading-tight">What We Do.</h2>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8 mb-16 md:mb-20">
+                        <div class="p-8 md:p-12 bg-zinc-900/50 rounded-3xl border border-white/5 hover-trigger group" data-animate="slide-up">
+                            <span class="text-[10px] md:text-xs text-zinc-600 mb-6 md:mb-10 block font-bold">01 / Series</span>
+                            <h3 class="text-2xl md:text-3xl playfair mb-4 md:mb-6 italic text-white transition-colors">Myth Busting Mondays</h3>
+                            <p class="text-zinc-400 font-light leading-relaxed text-sm md:text-base">Busting common brain myths and tackling psychological misinformation to bring you the facts.</p>
+                        </div>
+                        <div class="p-8 md:p-12 bg-zinc-900/50 rounded-3xl border border-white/5 hover-trigger group" data-animate="slide-up">
+                            <span class="text-[10px] md:text-xs text-zinc-600 mb-6 md:mb-10 block font-bold">02 / Series</span>
+                            <h3 class="text-2xl md:text-3xl playfair mb-4 md:mb-6 italic text-white transition-colors">Netflix & Chill</h3>
+                            <p class="text-zinc-400 font-light leading-relaxed text-sm md:text-base">Explaining real-life people, celebrities, and the mental health problems they went through.</p>
+                        </div>
+                        <div class="p-8 md:p-12 bg-zinc-900/50 rounded-3xl border border-white/5 hover-trigger group" data-animate="slide-up">
+                            <span class="text-[10px] md:text-xs text-zinc-600 mb-6 md:mb-10 block font-bold">03 / Information</span>
+                            <h3 class="text-2xl md:text-3xl playfair mb-4 md:mb-6 italic text-white transition-colors">Weekly Brain Content</h3>
+                            <p class="text-zinc-400 font-light leading-relaxed text-sm md:text-base">Posting weekly educational content to keep you informed about the mind and all.</p>
+                        </div>
+                    </div>
+                    <div class="text-center flex justify-center" data-animate="fade">
+                        <a href="https://www.instagram.com/thecortexco_/" target="_blank" rel="noopener noreferrer" class="magnetic inline-flex items-center justify-center gap-4 px-8 md:px-10 py-4 md:py-5 bg-white text-black rounded-full hover-trigger group hover:bg-zinc-200 transition-colors duration-300 w-full sm:w-auto">
+                            <span class="text-[9px] md:text-[10px] uppercase tracking-[0.2em] font-bold">Follow us on Instagram</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
+                        </a>
+                    </div>
+                </div>
+            </section>
+
+            <div class="w-full py-16 md:py-20 flex justify-center items-center border-t border-white/10" onclick="loadPage('soul')">
+                <div class="magnetic text-center group cursor-pointer hover-trigger" style="padding: 20px;">
+                    <span class="text-[10px] uppercase tracking-[0.5em] text-zinc-500 block mb-4 transition-colors duration-300">Next Chapter</span>
+                    <span class="text-4xl md:text-5xl playfair italic text-white transition-colors duration-300">Soul Work &rarr;</span>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <!-- Soul View -->
+    <template id="template-soul">
+        <div class="page-container relative overflow-hidden pb-20 md:pb-32">
+            <!-- Animated Abstract Background Elements -->
+            <div class="absolute top-0 left-0 w-full h-[100vh] pointer-events-none flex items-center justify-center overflow-hidden z-0">
+                <div class="w-[120vw] h-[120vw] md:w-[60vw] md:h-[60vw] border border-white/10 rounded-full absolute mix-blend-overlay" style="border-style: dashed; animation: spin 40s linear infinite;"></div>
+                <div class="w-[90vw] h-[90vw] md:w-[45vw] md:h-[45vw] border border-white/5 rounded-full absolute mix-blend-overlay" style="animation: spin 30s linear infinite reverse;"></div>
+                <div class="absolute w-[70vw] h-[70vw] md:w-[35vw] md:h-[35vw] bg-white opacity-[0.03] rounded-full filter blur-[100px] animate-pulse" style="animation-duration: 8s;"></div>
+            </div>
+
+            <!-- Hero Section & Content -->
+            <main class="px-6 md:px-16 max-w-7xl mx-auto pt-32 md:pt-48 relative z-10">
+                <div class="mb-6 md:mb-8 text-[10px] uppercase tracking-[0.6em] text-zinc-500 flex items-center gap-4 md:gap-6" data-animate="fade">
+                    <span class="w-8 md:w-12 h-[1px] bg-zinc-500"></span> The Origin
+                </div>
+                <h2 class="text-5xl md:text-7xl lg:text-[9vw] playfair font-bold mb-12 md:mb-20 leading-[0.9] hover-trigger tracking-tighter" data-animate="reveal">Soul Work.</h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-12 md:gap-16 mt-16 md:mt-24">
+                    <!-- Left: Glass Card Highlight -->
+                    <div class="md:col-span-5" data-animate="slide-up">
+                        <div class="sticky top-24 md:top-32 p-8 md:p-10 rounded-[2rem] bg-gradient-to-b from-white/[0.06] to-transparent border border-white/10 backdrop-blur-xl hover-trigger group">
+                            <div class="absolute inset-0 bg-white opacity-0 group-hover:opacity-[0.02] transition-opacity duration-500 rounded-[2rem]"></div>
+                            <svg class="w-8 md:w-10 h-8 md:h-10 text-white/40 mb-6 md:mb-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
+                            <p class="text-xl md:text-3xl playfair italic text-white mb-8 md:mb-10 leading-snug">"We all deserve to know how our brain works. Not just doctors. Not just scientists. Everyone."</p>
+                            <div class="flex items-center gap-4">
+                                <div class="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-white playfair italic text-xl border border-white/20">H</div>
+                                <div>
+                                    <p class="text-[9px] uppercase tracking-[0.2em] text-zinc-500 mb-1">A Note from our Founder</p>
+                                    <p class="text-xl playfair italic tracking-tight text-white">Helsa</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Story Flow -->
+                    <div class="md:col-span-6 md:col-start-7 pt-4 md:pt-10 pb-12 md:pb-20">
+                        <div class="space-y-16 md:space-y-20 text-lg md:text-2xl font-light leading-relaxed text-zinc-400 relative border-l border-white/10 pl-6 md:pl-16">
+                            <!-- Decorative Timeline Dots -->
+                            <div class="absolute left-[-5px] top-4 bottom-12 w-[9px] flex flex-col justify-between py-2">
+                                <div class="w-2 h-2 rounded-full bg-white shadow-[0_0_10px_rgba(255,255,255,0.8)]"></div>
+                                <div class="w-2 h-2 rounded-full bg-white/40"></div>
+                                <div class="w-2 h-2 rounded-full bg-white/10"></div>
+                            </div>
+
+                            <div data-animate="slide-up">
+                                <h3 class="text-sm uppercase tracking-[0.3em] text-white/50 mb-4 font-semibold">01 / The Catalyst</h3>
+                                <p class="text-white/90">I didn’t start this page because I had it all figured out. I started it because I couldn’t stop asking <span class="italic text-white">why.</span></p>
+                            </div>
+                            
+                            <div data-animate="slide-up">
+                                <h3 class="text-sm uppercase tracking-[0.3em] text-white/50 mb-4 font-semibold">02 / The Drive</h3>
+                                <p>This space was born out of deep curiosity. But also out of fear. Out of love. Out of watching people suffer silently because they didn’t understand what was happening in their minds.</p>
+                            </div>
+
+                            <div data-animate="slide-up">
+                                <h3 class="text-sm uppercase tracking-[0.3em] text-white/50 mb-4 font-semibold">03 / The Connection</h3>
+                                <p>We bridge the gap between rigorous scientific research and the emotional reality of being human. Our souls are woven into our neural pathways. To understand one, you must explore the other.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+
+            <!-- Next Chapter Button -->
+            <div class="w-full py-20 md:py-32 mt-10 flex justify-center items-center border-t border-white/5 relative z-10" onclick="loadPage('vision')">
+                <div class="magnetic text-center group cursor-pointer hover-trigger" style="padding: 20px md:padding: 40px;">
+                    <div class="w-12 md:w-16 h-12 md:h-16 mx-auto border border-white/20 rounded-full flex items-center justify-center mb-6 md:mb-8 group-hover:bg-white transition-colors duration-500">
+                        <svg class="w-4 md:w-5 h-4 md:h-5 text-white group-hover:text-black transition-colors duration-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path></svg>
+                    </div>
+                    <span class="text-[10px] uppercase tracking-[0.5em] text-zinc-500 block mb-4 transition-colors duration-300">Next Chapter</span>
+                    <span class="text-3xl md:text-6xl playfair italic text-white transition-colors duration-300">The Pillars</span>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <!-- Vision View -->
+    <template id="template-vision">
+        <div class="page-container relative overflow-hidden pb-20 md:pb-32">
+            <!-- Background Ambient Glow -->
+            <div class="absolute top-0 left-0 w-full h-[100vh] pointer-events-none z-0">
+                <div class="absolute top-[-20%] right-[-10%] w-[50vw] h-[50vw] bg-white opacity-[0.02] rounded-full blur-[120px]"></div>
+                <div class="absolute bottom-[-20%] left-[-10%] w-[40vw] h-[40vw] bg-white opacity-[0.02] rounded-full blur-[100px]"></div>
+            </div>
+
+            <main class="px-6 md:px-16 max-w-7xl mx-auto pt-32 md:pt-48 relative z-10">
+                <div class="mb-6 md:mb-8 text-[10px] uppercase tracking-[0.6em] text-zinc-500 flex items-center gap-4 md:gap-6" data-animate="fade">
+                    <span class="w-8 md:w-12 h-[1px] bg-zinc-500"></span> The Core
+                </div>
+                <h2 class="text-5xl md:text-7xl lg:text-[9vw] playfair font-bold mb-16 md:mb-32 leading-[0.9] hover-trigger" data-animate="reveal">Our Pillars.</h2>
+
+                <div class="flex flex-col gap-16 md:gap-32">
+                    <!-- Pillar 1 -->
+                    <div class="flex flex-col md:flex-row items-center gap-8 md:gap-20 group" data-animate="slide-up">
+                        <div class="w-full md:w-1/2 order-2 md:order-1 relative">
+                            <div class="aspect-[4/3] rounded-[1.5rem] md:rounded-[2rem] overflow-hidden relative bg-[#0a0a0a] border border-white/5">
+                                <div class="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700 z-10 pointer-events-none"></div>
+                                <img src="https://i.pinimg.com/736x/3e/97/90/3e97908709285cc66539427bc58b81fd.jpg" alt="Mental Health" class="w-full h-full object-cover filter grayscale opacity-40 group-hover:opacity-80 group-hover:scale-105 transition-all duration-700 mix-blend-screen" onerror="this.src='https://placehold.co/800x600/000000/FFFFFF?text=Mental+Health'">
+                            </div>
+                        </div>
+                        <div class="w-full md:w-1/2 order-1 md:order-2">
+                            <span class="text-[10px] uppercase tracking-[0.3em] text-zinc-500 mb-3 md:mb-4 block font-bold">01 / Foundation</span>
+                            <h3 class="text-3xl md:text-5xl playfair mb-4 md:mb-6 italic text-white transition-colors duration-500">Mental Health</h3>
+                            <p class="text-zinc-400 font-light leading-relaxed text-base md:text-xl">Analyzing cinematic psychology and everyday anxiety to foster empathy and safe dialogue. We decode human emotions to make them understandable, breaking down the barriers of stigma.</p>
+                        </div>
+                    </div>
+
+                    <!-- Pillar 2 -->
+                    <div class="flex flex-col md:flex-row items-center gap-8 md:gap-20 group" data-animate="slide-up">
+                        <div class="w-full md:w-1/2 order-1">
+                            <span class="text-[10px] uppercase tracking-[0.3em] text-zinc-500 mb-3 md:mb-4 block font-bold">02 / Biology</span>
+                            <h3 class="text-3xl md:text-5xl playfair mb-4 md:mb-6 italic text-white transition-colors duration-500">Neuroscience</h3>
+                            <p class="text-zinc-400 font-light leading-relaxed text-base md:text-xl">Deep biological dives into the brain's circuitry, mapping the "Why" behind our behavior. From synapses to habits, we translate complex neurological structures into relatable narratives.</p>
+                        </div>
+                        <div class="w-full md:w-1/2 order-2 relative">
+                            <div class="aspect-[4/3] rounded-[1.5rem] md:rounded-[2rem] overflow-hidden relative bg-[#0a0a0a] border border-white/5">
+                                <div class="absolute inset-0 bg-gradient-to-bl from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700 z-10 pointer-events-none"></div>
+                                <img src="https://i.pinimg.com/736x/1b/76/2a/1b762ad8ac9cd4785e0c06e17f34c99a.jpg" alt="Neuroscience" class="w-full h-full object-cover filter grayscale opacity-40 group-hover:opacity-80 group-hover:scale-105 transition-all duration-700 mix-blend-screen" onerror="this.src='https://placehold.co/800x600/000000/FFFFFF?text=Neuroscience'">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pillar 3 -->
+                    <div class="flex flex-col md:flex-row items-center gap-8 md:gap-20 group" data-animate="slide-up">
+                        <div class="w-full md:w-1/2 order-2 md:order-1 relative">
+                            <div class="aspect-[4/3] rounded-[1.5rem] md:rounded-[2rem] overflow-hidden relative bg-[#0a0a0a] border border-white/5">
+                                <div class="absolute inset-0 bg-gradient-to-tr from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700 z-10 pointer-events-none"></div>
+                                <img src="https://i.pinimg.com/1200x/48/19/a1/4819a1e9bcd95f4426036745d66e1022.jpg" alt="Myth Busting" class="w-full h-full object-cover filter grayscale opacity-40 group-hover:opacity-80 group-hover:scale-105 transition-all duration-700 mix-blend-screen" onerror="this.src='https://placehold.co/800x600/000000/FFFFFF?text=Myth+Busting'">
+                            </div>
+                        </div>
+                        <div class="w-full md:w-1/2 order-1 md:order-2">
+                            <span class="text-[10px] uppercase tracking-[0.3em] text-zinc-500 mb-3 md:mb-4 block font-bold">03 / Clarity</span>
+                            <h3 class="text-3xl md:text-5xl playfair mb-4 md:mb-6 italic text-white transition-colors duration-500">Myth Busting</h3>
+                            <p class="text-zinc-400 font-light leading-relaxed text-base md:text-xl">Weekly factual audits of psychological misinformation and viral brain health trends. We separate rigorous science from the digital noise, providing a clear lens on modern psychology.</p>
+                        </div>
+                    </div>
+                </div>
+            </main>
+
+            <!-- Next Chapter Button -->
+            <div class="w-full py-20 md:py-32 mt-12 md:mt-20 flex justify-center items-center border-t border-white/5 relative z-10" onclick="loadPage('core')">
+                <div class="magnetic text-center group cursor-pointer hover-trigger" style="padding: 20px md:padding: 40px;">
+                    <div class="w-12 md:w-16 h-12 md:h-16 mx-auto border border-white/20 rounded-full flex items-center justify-center mb-6 md:mb-8 group-hover:bg-white transition-colors duration-500">
+                        <svg class="w-4 md:w-5 h-4 md:h-5 text-white group-hover:text-black transition-colors duration-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path></svg>
+                    </div>
+                    <span class="text-[10px] uppercase tracking-[0.5em] text-zinc-500 block mb-4 transition-colors duration-300">Next Chapter</span>
+                    <span class="text-3xl md:text-6xl playfair italic text-white transition-colors duration-300">The Team</span>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <!-- Team View (Updated to Horizontal Flip Layout) -->
+    <template id="template-core">
+        <div class="page-container">
+            <div class="team-viewport">
+                <div class="team-scroll-container" id="team-scroll">
+                    <!-- Intro Section -->
+                    <div class="flex-shrink-0 w-[85vw] md:w-[45vw] mr-10 md:mr-20 px-4 md:px-0">
+                        <h3 class="uppercase tracking-[0.3em] text-[0.6rem] mb-4 text-neutral-400 font-semibold">The Collective</h3>
+                        <h1 class="serif text-5xl md:text-8xl leading-[0.9] mb-8 md:mb-12">MEET OUR<br><span class="italic text-neutral-500">CORTEXCO</span><br>TEAM.</h1>
+                        <p class="text-neutral-300 max-w-sm text-xs md:text-sm leading-relaxed mb-8">A diverse group of thinkers, researchers, and creators dedicated to unraveling the complexities of the human experience.</p>
+                        <div class="flex items-center gap-4 text-[0.6rem] tracking-widest text-neutral-500 uppercase">
+                            <span>Swipe to explore</span>
+                            <div class="h-[1px] w-12 bg-neutral-700"></div>
+                        </div>
+                    </div>
+
+                    <!-- Member: Helsa -->
+                    <div class="item" data-name="Helsa" data-role="Founder" data-word1="Founder" data-word2="Origin" data-bio="<b>Visionary, Creator.</b> I started this with one goal: to make people understand their brains, not just study them. I've always been fascinated by the way it shapes everything we feel.">
+                        <div class="item-image-wrapper">
+                            <img src="https://github.com/vigneshLMAO/cortexco/blob/main/WhatsApp%20Image%202026-05-10%20at%201.14.52%20AM.jpeg?raw=true" class="item-image">
+                        </div>
+                        <div class="item-info-caption">
+                            <div class="item-title serif italic">Helsa</div>
+                            <div class="item-role-label">Founder</div>
+                        </div>
+                    </div>
+
+                    <!-- Member: Tanvi -->
+                    <div class="item" data-name="Tanvi" data-role="Research Analyst" data-word1="Analyst" data-word2="Research" data-bio="<b>Navigating life, embracing opportunity.</b> A 12th grader taking every chance thrown at me. I consider working at CortexCo one such opportunity, diving deep into research analysis.">
+                        <div class="item-image-wrapper">
+                            <img src="https://github.com/vigneshLMAO/cortexco/blob/main/WhatsApp%20Image%202026-05-10%20at%201.14.54%20AM(1).jpeg?raw=true" class="item-image">
+                        </div>
+                        <div class="item-info-caption">
+                            <div class="item-title serif">Tanvi</div>
+                            <div class="item-role-label">Research Analyst</div>
+                        </div>
+                    </div>
+
+                    <!-- Member: Vignesh -->
+                    <div class="item" data-name="Vignesh" data-role="Research Analyst" data-word1="Analyst" data-word2="Research" data-bio="<b>Inquisitive, Analytical.</b> Curiosity is a really useful skill to be one of the research analysts here at Cortex, helping us break down complex ideas into things people can actually use.">
+                        <div class="item-image-wrapper">
+                            <img src="https://github.com/vigneshLMAO/cortexco/blob/main/WhatsApp%20Image%202026-05-10%20at%201.14.53%20AM(1).jpeg?raw=true" class="item-image">
+                        </div>
+                        <div class="item-info-caption">
+                            <div class="item-title serif italic">Vignesh</div>
+                            <div class="item-role-label">Research Analyst</div>
+                        </div>
+                    </div>
+
+                    <!-- Member: Kushal -->
+                    <div class="item" data-name="Kushal" data-role="Social Media Manager" data-word1="Media" data-word2="Social" data-bio="<b>Logical, Technical.</b> I think logically and creatively, with a strong interest in technology and its growth. I focus on quality while staying practical.">
+                        <div class="item-image-wrapper">
+                            <img src="https://github.com/vigneshLMAO/cortexco/blob/main/WhatsApp%20Image%202026-05-10%20at%201.14.53%20AM(2).jpeg?raw=true" class="item-image">
+                        </div>
+                        <div class="item-info-caption">
+                            <div class="item-title serif">Kushal</div>
+                            <div class="item-role-label">Social Media Manager</div>
+                        </div>
+                    </div>
+
+                    <!-- Member: Sarath -->
+                    <div class="item" data-name="Sarath" data-role="Web Manager" data-word1="Digital" data-word2="Presence" data-bio="<b>Philosophical, Inventive.</b> Science and tech interest me because they actually improve the world. My overthinking usually turns into figuring out how things could be better.">
+                        <div class="item-image-wrapper">
+                            <img src="https://github.com/vigneshLMAO/cortexco/blob/main/WhatsApp%20Image%202026-05-10%20at%201.14.53%20AM.jpeg?raw=true" class="item-image">
+                        </div>
+                        <div class="item-info-caption">
+                            <div class="item-title serif italic">Sarath</div>
+                            <div class="item-role-label">Web Manager</div>
+                        </div>
+                    </div>
+
+                    <!-- Member: Shanmukh -->
+                    <div class="item" data-name="Shanmukh" data-role="Outreach Coordinator" data-word1="Outreach" data-word2="Networks" data-bio="<b>Connecting the dots.</b> MUNer, founder, investor. I’m all about understanding value, building networks, and making things click. Driven and adaptable.">
+                        <div class="item-image-wrapper">
+                            <img src="https://github.com/vigneshLMAO/cortexco/blob/main/WhatsApp%20Image%202026-05-10%20at%201.14.53%20AM(3).jpeg?raw=true" class="item-image">
+                        </div>
+                        <div class="item-info-caption">
+                            <div class="item-title serif">Shanmukh</div>
+                            <div class="item-role-label">Outreach</div>
+                        </div>
+                    </div>
+
+                    <!-- Member: Rayaan -->
+                    <div class="item" data-name="Rayaan" data-role="Event Coordinator" data-word1="Events" data-word2="Logistics" data-bio="<b>Pragmatic, Collaborative.</b> A Class 12 student who enjoys learning new things and understanding how things work in depth. Practical and balanced approach to life.">
+                        <div class="item-image-wrapper">
+                            <img src="https://github.com/vigneshLMAO/cortexco/blob/main/WhatsApp%20Image%202026-05-10%20at%201.14.54%20AM.jpeg?raw=true" class="item-image">
+                        </div>
+                        <div class="item-info-caption">
+                            <div class="item-title serif italic">Rayaan</div>
+                            <div class="item-role-label">Events</div>
+                        </div>
+                    </div>
+
+                    <!-- Member: Dhruva -->
+                    <div class="item" data-name="Dhruva" data-role="Design" data-word1="Creative" data-word2="Design" data-bio="<b>Visual Storyteller.</b> I enjoy turning ideas into simple, clean visuals. At CortexCo, I make sure the complex science is as beautiful as it is interesting. :D">
+                        <div class="item-image-wrapper">
+                            <img src="https://github.com/vigneshLMAO/cortexco/blob/main/WhatsApp%20Image%202026-05-10%20at%201.14.52%20AM(1).jpeg?raw=true" class="item-image">
+                        </div>
+                        <div class="item-info-caption">
+                            <div class="item-title serif">Dhruva</div>
+                            <div class="item-role-label">Design</div>
+                        </div>
+                    </div>
+
+                    <!-- Next Chapter for Team (Horizontal Scroll) -->
+                    <div class="flex-shrink-0 w-[85vw] md:w-[40vw] flex items-center justify-center pl-10 md:pl-20" onclick="loadPage('home')">
+                        <div class="magnetic text-center group cursor-pointer hover-trigger" style="padding: 20px;">
+                            <span class="text-[10px] uppercase tracking-[0.5em] text-zinc-500 block mb-4 transition-colors duration-300">Next Chapter</span>
+                            <span class="text-3xl md:text-5xl playfair italic text-white transition-colors duration-300">Return Home &rarr;</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="proxy-scroll"></div>
+        </div>
+    </template>
+
+    <script>
+        gsap.registerPlugin(ScrollTrigger, Flip);
+
+        const lenis = new Lenis();
+        lenis.on('scroll', ScrollTrigger.update);
+        gsap.ticker.add((time)=>{ lenis.raf(time * 1000) });
+
+        const cursorDot = document.getElementById('cursor-dot');
+        const cursorOutline = document.getElementById('cursor-outline');
+        
+        // Speed up the outline follow duration so it doesn't drag as far behind
+        const xOutline = gsap.quickTo(cursorOutline, "x", {duration: 0.15, ease: "power2.out"});
+        const yOutline = gsap.quickTo(cursorOutline, "y", {duration: 0.15, ease: "power2.out"});
+
+        window.addEventListener('mousemove', (e) => {
+            // Direct DOM manipulation for the dot ensures zero latency, bypassing the animation ticker
+            cursorDot.style.transform = `translate3d(${e.clientX - 4}px, ${e.clientY - 4}px, 0)`;
+            xOutline(e.clientX - 20); 
+            yOutline(e.clientY - 20);
+        });
+
+        function splitText(el) {
+            const text = el.innerText; el.innerHTML = '';
+            text.split('').forEach(char => {
+                const span = document.createElement('span');
+                span.innerText = char === ' ' ? '\u00A0' : char;
+                span.style.display = 'inline-block'; el.appendChild(span);
+            });
+            return el.querySelectorAll('span');
+        }
+
+        const app = document.getElementById('app');
+        const overlay = document.getElementById('overlay');
+        const detailView = document.getElementById('detail-view');
+        const flipTarget = document.getElementById('flip-target');
+        const closeBtn = document.getElementById('close-detail');
+        let currentRoute = '';
+        let isTransitioning = false;
+        let activeItem = null;
+
+        function handleNavClick(e, targetId) {
+            e.preventDefault();
+            loadPage(targetId);
+        }
+
+        function loadPage(targetId, isInitial = false) {
+            if (isTransitioning || targetId === currentRoute) return;
+            isTransitioning = true;
+            currentRoute = targetId;
+            
+            document.querySelectorAll('.nav-link').forEach(l => l.classList.toggle('active', l.getAttribute('data-target') === targetId));
+            const template = document.getElementById(`template-${targetId}`);
+            const nextContent = template.content.cloneNode(true).querySelector('.page-container');
+
+            if (isInitial) {
+                app.appendChild(nextContent);
+                initAnimations(nextContent, targetId, 0);
+                initInteractions();
+                isTransitioning = false;
+                return;
+            }
+
+            const current = app.querySelector('.page-container');
+            
+            gsap.timeline({ 
+                onComplete: () => {
+                    isTransitioning = false;
+                    ScrollTrigger.refresh();
+                }
+            })
+            .to(overlay, { y: '0%', duration: 0.6, ease: "power4.inOut" })
+            .add(() => {
+                ScrollTrigger.getAll().forEach(st => st.kill()); 
+                if (current) current.remove();
+                
+                app.appendChild(nextContent);
+                lenis.scrollTo(0, { immediate: true });
+                
+                initInteractions();
+                // Initialize animations immediately under the overlay with a slight delay
+                initAnimations(nextContent, targetId, 0.4); 
+            })
+            .to(overlay, { y: '-100%', duration: 0.6, ease: "power4.inOut" })
+            .set(overlay, { y: '100%' }); // Reset overlay position for the next transition
+        }
+
+        function initAnimations(container, id, delayOffset = 0) {
+            // Standard Page Animations
+            gsap.from(container.querySelectorAll('[data-animate="reveal"]'), { y: '110%', duration: 1.4, stagger: 0.1, ease: "expo.out", delay: delayOffset });
+            gsap.from(container.querySelectorAll('[data-animate="zoom"]'), { scale: 1.05, opacity: 0, duration: 1.6, ease: "expo.out", delay: delayOffset });
+            gsap.from(container.querySelectorAll('[data-animate="fade"]'), { opacity: 0, duration: 1.2, delay: delayOffset });
+            gsap.from(container.querySelectorAll('[data-animate="slide-up"]'), { y: 40, opacity: 0, duration: 1.2, stagger: 0.1, ease: "power3.out", delay: delayOffset });
+
+            // Home Horizontal
+            if (id === 'home') {
+                const hWrap = container.querySelector('.Horizontal');
+                const hCont = container.querySelector('.Horizontal__content');
+                if (hWrap && hCont) {
+                    const scrollTween = gsap.to(hCont, {
+                        xPercent: -100, x: () => window.innerWidth,
+                        ease: "none",
+                        scrollTrigger: { trigger: hWrap, pin: true, scrub: 1, end: "+=5000px" }
+                    });
+                    hCont.querySelectorAll('.heading-xl').forEach(textEl => {
+                        splitText(textEl).forEach(char => {
+                            gsap.from(char, {
+                                yPercent: () => gsap.utils.random(-200, 200),
+                                rotation: () => gsap.utils.random(-20, 20),
+                                opacity: 0, scale: 0.5, ease: "back.out(1.2)",
+                                scrollTrigger: { trigger: char, containerAnimation: scrollTween, start: "left 100%", end: "left 40%", scrub: 1 }
+                            });
+                        });
+                    });
+                }
+            }
+
+            // Team Horizontal (New Implementation)
+            if (id === 'core') {
+                const teamCont = container.querySelector('#team-scroll');
+                if (teamCont) {
+                    /* Only apply the complex GSAP vertical-to-horizontal scroll on Desktop */
+                    if (window.innerWidth > 768) {
+                        gsap.to(teamCont, {
+                            x: () => -(teamCont.scrollWidth - window.innerWidth),
+                            ease: "none",
+                            scrollTrigger: {
+                                trigger: container.querySelector('.proxy-scroll') || ".proxy-scroll", 
+                                start: "top top", end: "bottom bottom",
+                                scrub: 1, invalidateOnRefresh: true
+                            }
+                        });
+                    }
+                    teamCont.querySelectorAll('.item').forEach(item => {
+                        item.addEventListener('click', () => openTeamDetail(item));
+                    });
+                }
+            }
+        }
+
+        function openTeamDetail(item) {
+            activeItem = item;
+            const wrapper = item.querySelector('.item-image-wrapper');
+            gsap.set(item.querySelector('.item-info-caption'), { opacity: 0 });
+
+            document.getElementById('text-top').innerText = item.dataset.word1;
+            document.getElementById('text-bottom').innerText = item.dataset.word2;
+            document.getElementById('label-right').innerText = item.dataset.name;
+            document.getElementById('desc-right').innerHTML = item.dataset.bio;
+            document.getElementById('label-left').innerText = "Responsibility";
+            document.getElementById('desc-left').innerText = item.dataset.role;
+
+            const state = Flip.getState(wrapper);
+            detailView.classList.add('active');
+            flipTarget.appendChild(wrapper);
+
+            Flip.from(state, { duration: 1.2, ease: "power4.inOut", absolute: true });
+
+            gsap.fromTo('#text-top', { opacity: 0, y: 80 }, { opacity: 1, y: 0, duration: 1.4, ease: "power4.out", delay: 0.2 });
+            gsap.fromTo('#text-bottom', { opacity: 0, y: -80 }, { opacity: 1, y: 0, duration: 1.4, ease: "power4.out", delay: 0.2 });
+            gsap.fromTo(['#info-left', '#info-right'], { opacity: 0, scale: 0.95, y: 20 }, { opacity: 1, scale: 1, y: 0, duration: 1, delay: 0.6 });
+
+            lenis.stop();
+        }
+
+        closeBtn.addEventListener('click', () => {
+            if (!activeItem) return;
+            const wrapper = flipTarget.querySelector('.item-image-wrapper');
+            const state = Flip.getState(wrapper);
+
+            gsap.to(['#text-top', '#text-bottom'], { opacity: 0, y: (i) => i === 0 ? 40 : -40, duration: 0.4 });
+            gsap.to(['#info-left', '#info-right'], { opacity: 0, duration: 0.3 });
+
+            activeItem.prepend(wrapper);
+            Flip.from(state, {
+                duration: 1, ease: "power4.inOut",
+                onComplete: () => {
+                    detailView.classList.remove('active');
+                    gsap.set(activeItem.querySelector('.item-info-caption'), { opacity: 1 });
+                    lenis.start();
+                }
+            });
+        });
+
+        function initInteractions() {
+            document.querySelectorAll('.magnetic').forEach(el => {
+                el.addEventListener('mousemove', (e) => {
+                    const r = el.getBoundingClientRect();
+                    gsap.to(el, { x: (e.clientX - r.left - r.width/2) * 0.4, y: (e.clientY - r.top - r.height/2) * 0.4, duration: 0.6 });
+                    cursorOutline.classList.add('hovering');
+                });
+                el.addEventListener('mouseleave', () => {
+                    gsap.to(el, { x: 0, y: 0, duration: 0.8, ease: "elastic.out(1, 0.3)" });
+                    cursorOutline.classList.remove('hovering');
+                });
+            });
+            document.querySelectorAll('.hover-trigger, .nav-link, .item').forEach(el => {
+                el.addEventListener('mouseenter', () => cursorOutline.classList.add('hovering'));
+                el.addEventListener('mouseleave', () => cursorOutline.classList.remove('hovering'));
+            });
+        }
+
+        const canvas = document.getElementById('bg-canvas');
+        
+        // Setup Three.js Scene
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.z = 400;
+
+        const renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+        // Neural Network Particles (Neurons) - Optimized counts to free up main thread and fix lag
+        const particleCount = window.innerWidth < 768 ? 80 : 150; 
+        const positions = new Float32Array(particleCount * 3);
+        const velocities = [];
+
+        for (let i = 0; i < particleCount; i++) {
+            positions[i * 3] = (Math.random() - 0.5) * 600;
+            positions[i * 3 + 1] = (Math.random() - 0.5) * 600;
+            positions[i * 3 + 2] = (Math.random() - 0.5) * 600;
+            velocities.push({
+                x: (Math.random() - 0.5) * 0.4,
+                y: (Math.random() - 0.5) * 0.4,
+                z: (Math.random() - 0.5) * 0.4
+            });
+        }
+
+        const particleGeometry = new THREE.BufferGeometry();
+        particleGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+
+        const particleMaterial = new THREE.PointsMaterial({
+            color: 0xffffff,
+            size: 2.5, // Slightly larger to compensate for the optimized particle count
+            transparent: true,
+            opacity: 0.6,
+            blending: THREE.AdditiveBlending
+        });
+
+        const particles = new THREE.Points(particleGeometry, particleMaterial);
+        
+        // Connection Lines (Synapses)
+        const lineMaterial = new THREE.LineBasicMaterial({
+            color: 0xffffff,
+            transparent: true,
+            opacity: 0.12,
+            blending: THREE.AdditiveBlending
+        });
+        
+        const maxConnections = particleCount * 5; 
+        const linePositions = new Float32Array(maxConnections * 6);
+        const lineGeometry = new THREE.BufferGeometry();
+        lineGeometry.setAttribute('position', new THREE.BufferAttribute(linePositions, 3));
+        const lines = new THREE.LineSegments(lineGeometry, lineMaterial);
+
+        const networkGroup = new THREE.Group();
+        networkGroup.add(particles);
+        networkGroup.add(lines);
+        scene.add(networkGroup);
+
+        let mouseX = 0;
+        let mouseY = 0;
+        let targetX = 0;
+        let targetY = 0;
+        const windowHalfX = window.innerWidth / 2;
+        const windowHalfY = window.innerHeight / 2;
+
+        window.addEventListener('mousemove', (e) => {
+            mouseX = (e.clientX - windowHalfX);
+            mouseY = (e.clientY - windowHalfY);
+        });
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        function animate3D() {
+            requestAnimationFrame(animate3D);
+
+            // Parallax effect on mouse move
+            targetX = mouseX * 0.15;
+            targetY = mouseY * 0.15;
+            networkGroup.rotation.x += 0.05 * (targetY * 0.01 - networkGroup.rotation.x);
+            networkGroup.rotation.y += 0.05 * (targetX * 0.01 - networkGroup.rotation.y);
+            
+            // Continuous slow rotation
+            networkGroup.rotation.y += 0.001;
+            networkGroup.rotation.x += 0.0005;
+
+            const positions = particleGeometry.attributes.position.array;
+            
+            // Move particles slowly
+            for(let i = 0; i < particleCount; i++) {
+                positions[i*3] += velocities[i].x;
+                positions[i*3+1] += velocities[i].y;
+                positions[i*3+2] += velocities[i].z;
+                
+                // Boundary box bounce check
+                if(Math.abs(positions[i*3]) > 300) velocities[i].x *= -1;
+                if(Math.abs(positions[i*3+1]) > 300) velocities[i].y *= -1;
+                if(Math.abs(positions[i*3+2]) > 300) velocities[i].z *= -1;
+            }
+            particleGeometry.attributes.position.needsUpdate = true;
+
+            // Calculate and draw synapses dynamically
+            let vertexIndex = 0;
+            const maxDist = 85; 
+            
+            for (let i = 0; i < particleCount; i++) {
+                for (let j = i + 1; j < particleCount; j++) {
+                    const dx = positions[i * 3] - positions[j * 3];
+                    const dy = positions[i * 3 + 1] - positions[j * 3 + 1];
+                    const dz = positions[i * 3 + 2] - positions[j * 3 + 2];
+                    const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+
+                    if (dist < maxDist && vertexIndex < maxConnections * 6) {
+                        linePositions[vertexIndex++] = positions[i * 3];
+                        linePositions[vertexIndex++] = positions[i * 3 + 1];
+                        linePositions[vertexIndex++] = positions[i * 3 + 2];
+
+                        linePositions[vertexIndex++] = positions[j * 3];
+                        linePositions[vertexIndex++] = positions[j * 3 + 1];
+                        linePositions[vertexIndex++] = positions[j * 3 + 2];
+                    }
+                }
+            }
+            
+            lineGeometry.setDrawRange(0, vertexIndex / 3);
+            lineGeometry.attributes.position.needsUpdate = true;
+
+            renderer.render(scene, camera);
+        }
+
+        animate3D();
+
+        window.onload = () => { loadPage('home', true); };
+    </script>
+</body>
+</html>
